@@ -17,7 +17,12 @@ const fieldSchema = z
     ]),
     required: z.boolean(),
     placeholder: z.string().optional(),
-    options: z.array(z.string()).optional(),
+options: z.array(z.string()).optional(),
+defaultValue: z.union([
+  z.string(),
+  z.number(),
+  z.boolean(),
+]).optional(),
   })
   .superRefine((field, ctx) => {
     if (

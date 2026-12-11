@@ -18,6 +18,7 @@ export interface IFormField {
   required: boolean;
   placeholder?: string;
   options?: string[];
+defaultValue?: any;
 }
 
 export interface IForm extends Document {
