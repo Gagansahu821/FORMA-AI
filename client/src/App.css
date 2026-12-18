@@ -986,3 +986,91 @@ p {
     font-size: 26px;
   }
 }
+.auth-switch {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  margin-top: 18px;
+}
+
+.auth-switch button {
+  background: none;
+  border: none;
+  padding: 0;
+  color: #7560d8;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.auth-switch button:hover {
+  text-decoration: underline;
+}
+.dynamic-form {
+  margin-top: 28px;
+  padding-top: 24px;
+  border-top: 1px solid #e9e7f0;
+}
+
+.dynamic-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px;
+}
+
+.dynamic-field {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.dynamic-field > label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.dynamic-field > label span {
+  color: #dc5757;
+}
+
+.dynamic-field input:not([type="checkbox"]):not([type="radio"]),
+.dynamic-field textarea,
+.dynamic-field select {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid #e4e1eb;
+  border-radius: 9px;
+  font: inherit;
+  background: #fff;
+  outline: none;
+}
+
+.dynamic-field input:focus,
+.dynamic-field textarea:focus,
+.dynamic-field select:focus {
+  border-color: #7560d8;
+}
+
+.dynamic-field textarea {
+  min-height: 100px;
+  resize: vertical;
+}
+
+.choice-option {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 13px;
+}
+
+.dynamic-form > button {
+  margin-top: 24px;
+}
+
+@media (max-width: 650px) {
+  .dynamic-fields {
+    grid-template-columns: 1fr;
+  }
+}

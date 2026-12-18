@@ -1,12 +1,42 @@
-import { useState } from 'react'
+import { useState, type FormEvent } from 'react'
 import './App.css'
-import Login from '../src/components/login'
-import { generateForm } from '../src/services/ai'
+import Login from './components/Login'
+import { generateForm } from './services/ai'
+
+type FormFieldType =
+  | 'text'
+  | 'textarea'
+  | 'number'
+  | 'email'
+  | 'date'
+  | 'select'
+  | 'radio'
+  | 'checkbox'
+  | 'file'
+
+interface FormField {
+  name: string
+  label: string
+  type: FormFieldType
+  required: boolean
+  placeholder?: string
+  options?: string[]
+  defaultValue?: string | number | boolean
+}
+
+interface GeneratedForm {
+  title: string
+  description?: string
+  category: string
+  fields: FormField[]
+}
+
+type FormValue = string | number | boolean | string[] | File | null
 
 const navigation = [
-  { icon: '⌂', label: 'Overview' },
-  { icon: '▤', label: 'My Forms' },
-  { icon: '◷', label: 'Submissions' },
+  { icon: 'âŒ‚', label: 'Overview' },
+  { icon: 'â–¤', label: 'My Forms' },
+  { icon: 'â—·', label: 'Submissions' },
 ]
 
 const samplePrompts = [
@@ -24,23 +54,43 @@ function App() {
     () => Boolean(localStorage.getItem('forma_token'))
   )
 
-  const [generatedForm, setGeneratedForm] = useState<any>(null)
+  const [generatedForm, setGeneratedForm] =
+    useState<GeneratedForm | null>(null)
+
+  const [formValues, setFormValues] =
+    useState<Record<string, FormValue>>({})
+
   const [apiError, setApiError] = useState('')
 
   if (!isAuthenticated) {
     return <Login onLogin={() => setIsAuthenticated(true)} />
   }
 
+  // Generate Form
   const handleGenerate = async () => {
     if (!description.trim()) return
 
     setGenerating(true)
     setApiError('')
     setGeneratedForm(null)
+    setFormValues({})
 
     try {
       const response = await generateForm(description)
-      setGeneratedForm(response.data)
+
+      const form = response.data as GeneratedForm
+
+      setGeneratedForm(form)
+
+      const initialValues: Record<string, FormValue> = {}
+
+      form.fields.forEach((field) => {
+        if (field.defaultValue !== undefined) {
+          initialValues[field.name] = field.defaultValue
+        }
+      })
+
+      setFormValues(initialValues)
     } catch (error) {
       setApiError(
         error instanceof Error
@@ -50,6 +100,26 @@ function App() {
     } finally {
       setGenerating(false)
     }
+  }
+
+  // Update Field Values
+  const updateFieldValue = (
+    name: string,
+    value: FormValue
+  ) => {
+    setFormValues((prev) => ({
+      ...prev,
+      [name]: value,
+    }))
+  }
+
+  // Validate Form Preview
+  const handlePreviewSubmit = (
+    event: FormEvent<HTMLFormElement>
+  ) => {
+    event.preventDefault()
+
+    alert('Form preview completed successfully!')
   }
 
   return (
@@ -90,7 +160,7 @@ function App() {
             <p>
               Turn complex workflows into simple experiences.
             </p>
-            <div className="plan-decoration">✦</div>
+            <div className="plan-decoration">âœ¦</div>
           </div>
 
           <div className="profile">
@@ -101,7 +171,7 @@ function App() {
               <span>Free Plan</span>
             </div>
 
-            <span className="profile-menu">···</span>
+            <span className="profile-menu">Â·Â·Â·</span>
           </div>
 
         </div>
@@ -123,7 +193,7 @@ function App() {
             </div>
 
             <button className="help-button">
-              Help ↗
+              Help â†—
             </button>
 
           </div>
@@ -136,7 +206,7 @@ function App() {
 
             <div>
               <div className="eyebrow">
-                <span className="eyebrow-star">✦</span>
+                <span className="eyebrow-star">âœ¦</span>
                 YOUR AI FORM WORKSPACE
               </div>
 
@@ -155,7 +225,7 @@ function App() {
             <div className="date-card">
               <span>YOUR WORKSPACE</span>
               <strong>Form intelligence</strong>
-              <div className="date-symbol">✦</div>
+              <div className="date-symbol">âœ¦</div>
             </div>
 
           </div>
@@ -178,7 +248,7 @@ function App() {
 
             <div className="generator-top">
 
-              <div className="generator-icon">✦</div>
+              <div className="generator-icon">âœ¦</div>
 
               <div>
                 <h3>What happened?</h3>
@@ -213,7 +283,7 @@ function App() {
                   ? 'Generating...'
                   : 'Generate form'}
 
-                <span>↗</span>
+                <span>â†—</span>
               </button>
 
             </div>
@@ -225,12 +295,13 @@ function App() {
             <p className="login-error">{apiError}</p>
           )}
 
-          {/* Generated Form Result */}
+          {/* Generated Form */}
           {generatedForm && (
             <div className="generator-card">
 
               <div className="generator-top">
-                <div className="generator-icon">✓</div>
+
+                <div className="generator-icon">âœ“</div>
 
                 <div>
                   <h3>Form generated successfully!</h3>
@@ -246,13 +317,218 @@ function App() {
               <p>{generatedForm.description}</p>
 
               <p>
-                <strong>Category:</strong> {generatedForm.category}
+                <strong>Category:</strong>{' '}
+                {generatedForm.category}
               </p>
 
               <p>
                 <strong>Total fields:</strong>{' '}
-                {generatedForm.fields?.length ?? 0}
+                {generatedForm.fields.length}
               </p>
+
+              {/* Dynamic Form Preview */}
+              <form
+                className="dynamic-form"
+                onSubmit={handlePreviewSubmit}
+              >
+
+                <div className="dynamic-fields">
+
+                  {generatedForm.fields.map((field) => (
+                    <div
+                      className="dynamic-field"
+                      key={field.name}
+                    >
+
+                      <label htmlFor={field.name}>
+                        {field.label}
+                        {field.required && <span> *</span>}
+                      </label>
+
+                      {/* Textarea */}
+                      {field.type === 'textarea' && (
+                        <textarea
+                          id={field.name}
+                          placeholder={field.placeholder}
+                          required={field.required}
+                          value={String(
+                            formValues[field.name] ?? ''
+                          )}
+                          onChange={(event) =>
+                            updateFieldValue(
+                              field.name,
+                              event.target.value
+                            )
+                          }
+                        />
+                      )}
+
+                      {/* Text, Number, Email, Date */}
+                      {(field.type === 'text' ||
+                        field.type === 'number' ||
+                        field.type === 'email' ||
+                        field.type === 'date') && (
+                        <input
+                          id={field.name}
+                          type={field.type}
+                          placeholder={field.placeholder}
+                          required={field.required}
+                          value={String(
+                            formValues[field.name] ?? ''
+                          )}
+                          onChange={(event) =>
+                            updateFieldValue(
+                              field.name,
+                              event.target.value
+                            )
+                          }
+                        />
+                      )}
+
+                      {/* Select */}
+                      {field.type === 'select' && (
+                        <select
+                          id={field.name}
+                          required={field.required}
+                          value={String(
+                            formValues[field.name] ?? ''
+                          )}
+                          onChange={(event) =>
+                            updateFieldValue(
+                              field.name,
+                              event.target.value
+                            )
+                          }
+                        >
+                          <option value="">
+                            Select an option
+                          </option>
+
+                          {field.options?.map((option) => (
+                            <option
+                              key={option}
+                              value={option}
+                            >
+                              {option}
+                            </option>
+                          ))}
+                        </select>
+                      )}
+
+                      {/* Radio */}
+                      {field.type === 'radio' &&
+                        field.options?.map((option) => (
+                          <label
+                            className="choice-option"
+                            key={option}
+                          >
+                            <input
+                              type="radio"
+                              name={field.name}
+                              value={option}
+                              required={field.required}
+                              checked={
+                                formValues[field.name] === option
+                              }
+                              onChange={() =>
+                                updateFieldValue(
+                                  field.name,
+                                  option
+                                )
+                              }
+                            />
+                            {option}
+                          </label>
+                        ))}
+
+                      {/* Checkbox */}
+                      {field.type === 'checkbox' && (
+                        field.options?.length ? (
+                          field.options.map((option) => {
+                            const currentValue =
+                              formValues[field.name]
+
+                            const selectedOptions =
+                              Array.isArray(currentValue)
+                                ? currentValue
+                                : []
+
+                            return (
+                              <label
+                                className="choice-option"
+                                key={option}
+                              >
+                                <input
+                                  type="checkbox"
+                                  checked={selectedOptions.includes(
+                                    option
+                                  )}
+                                  onChange={(event) =>
+                                    updateFieldValue(
+                                      field.name,
+                                      event.target.checked
+                                        ? [
+                                            ...selectedOptions,
+                                            option,
+                                          ]
+                                        : selectedOptions.filter(
+                                            (item) => item !== option
+                                          )
+                                    )
+                                  }
+                                />
+                                {option}
+                              </label>
+                            )
+                          })
+                        ) : (
+                          <label className="choice-option">
+                            <input
+                              type="checkbox"
+                              required={field.required}
+                              checked={
+                                formValues[field.name] === true
+                              }
+                              onChange={(event) =>
+                                updateFieldValue(
+                                  field.name,
+                                  event.target.checked
+                                )
+                              }
+                            />
+                            {field.placeholder || field.label}
+                          </label>
+                        )
+                      )}
+
+                      {/* File */}
+                      {field.type === 'file' && (
+                        <input
+                          id={field.name}
+                          type="file"
+                          required={field.required}
+                          onChange={(event) =>
+                            updateFieldValue(
+                              field.name,
+                              event.target.files?.[0] ?? null
+                            )
+                          }
+                        />
+                      )}
+
+                    </div>
+                  ))}
+
+                </div>
+
+                <button
+                  type="submit"
+                  className="generate-button"
+                >
+                  Validate form
+                </button>
+
+              </form>
 
             </div>
           )}
@@ -272,7 +548,7 @@ function App() {
                   className="suggestion-chip"
                   onClick={() => setDescription(prompt)}
                 >
-                  <span>↗</span>
+                  <span>â†—</span>
                   {prompt}
                 </button>
               ))}
@@ -295,27 +571,27 @@ function App() {
           <div className="stats-grid">
 
             <div className="stat-card">
-              <span className="stat-icon purple">▤</span>
+              <span className="stat-icon purple">â–¤</span>
               <span className="stat-label">TOTAL FORMS</span>
-              <strong>—</strong>
+              <strong>â€”</strong>
               <span className="stat-note">
                 Your created forms
               </span>
             </div>
 
             <div className="stat-card">
-              <span className="stat-icon green">↗</span>
+              <span className="stat-icon green">â†—</span>
               <span className="stat-label">SUBMISSIONS</span>
-              <strong>—</strong>
+              <strong>â€”</strong>
               <span className="stat-note">
                 Incoming responses
               </span>
             </div>
 
             <div className="stat-card">
-              <span className="stat-icon orange">✦</span>
+              <span className="stat-icon orange">âœ¦</span>
               <span className="stat-label">AI GENERATIONS</span>
-              <strong>—</strong>
+              <strong>â€”</strong>
               <span className="stat-note">
                 Forms generated
               </span>
@@ -325,8 +601,8 @@ function App() {
 
           {/* Footer */}
           <footer className="dashboard-footer">
-            <span>FORMA.AI © 2026</span>
-            <span>Designed for better workflows. ✦</span>
+            <span>FORMA.AI Â© 2026</span>
+            <span>Designed for better workflows. âœ¦</span>
           </footer>
 
         </section>
